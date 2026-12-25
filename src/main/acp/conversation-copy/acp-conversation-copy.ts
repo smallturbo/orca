@@ -195,7 +195,12 @@ export async function copyAcpConversation(
         { cause: error }
       )
     }
-    if (input.checkpoint && (deps.spec.agent === 'opencode' || deps.spec.agent === 'opencode2')) {
+    if (
+      input.checkpoint &&
+      (deps.spec.agent === 'opencode' ||
+        deps.spec.agent === 'opencode2' ||
+        deps.spec.agent === 'newtouchcode')
+    ) {
       try {
         const dbPath = deps.spec.transcriptImport?.conversationStore({
           accountHome: input.accountHome,

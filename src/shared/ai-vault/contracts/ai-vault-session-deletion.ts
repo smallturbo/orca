@@ -39,13 +39,14 @@ export const AI_VAULT_FILE_DELETABLE_AGENTS = [
 export type AiVaultFileDeletableAgent = (typeof AI_VAULT_FILE_DELETABLE_AGENTS)[number]
 
 // Every agent the UI may offer Delete for: file transcripts, Codex rollouts through `codex delete`,
-// and OpenCode 2 rows through `opencode session delete`. Excludes Kimi/Kiro registries, OpenCode 1
-// legacy rows (the current CLI reports success without removing them), and SQLite stores without a
-// delete command (Hermes, ZCode).
+// and OpenCode 2/NewtouchCode rows through their `session delete` CLI. Excludes Kimi/Kiro registries,
+// OpenCode 1 legacy rows (the current CLI reports success without removing them), and SQLite stores
+// without a delete command (Hermes, ZCode).
 export const AI_VAULT_DELETABLE_AGENTS = [
   ...AI_VAULT_FILE_DELETABLE_AGENTS,
   'codex',
-  'opencode2'
+  'opencode2',
+  'newtouchcode'
 ] as const satisfies readonly AiVaultAgent[]
 
 export type AiVaultDeletableAgent = (typeof AI_VAULT_DELETABLE_AGENTS)[number]
@@ -60,10 +61,10 @@ export function isAiVaultFileDeletableAgent(
   return AI_VAULT_FILE_DELETABLE_AGENTS.some((deletable) => deletable === agent)
 }
 
-export type AiVaultDatabaseRowAgent = 'opencode2'
+export type AiVaultDatabaseRowAgent = 'opencode2' | 'newtouchcode'
 
 export function isAiVaultDatabaseRowAgent(agent: AiVaultAgent): agent is AiVaultDatabaseRowAgent {
-  return agent === 'opencode2'
+  return agent === 'opencode2' || agent === 'newtouchcode'
 }
 
 // OpenCode 1.17.x uses synthetic dbPath#sessionId identities, never real transcript files to open/delete.

@@ -80,9 +80,30 @@ const OPENCODE_PROJECT_MODEL_LAYERS: ProjectModelLayers = {
   ]
 }
 
+// NewtouchCode forks OpenCode 2's project config resolution under its own file and folder names.
+const NEWTOUCHCODE_PROJECT_MODEL_LAYERS: ProjectModelLayers = {
+  wholeAncestry: true,
+  files: files(
+    [
+      'newtouchcode.json',
+      'newtouchcode.jsonc',
+      '.newtouchcode/newtouchcode.json',
+      '.newtouchcode/newtouchcode.jsonc'
+    ],
+    openCodeConfigMayPickModel
+  ),
+  agentFolders: [
+    { path: '.newtouchcode/agent', recursive: true },
+    { path: '.newtouchcode/agents', recursive: true },
+    { path: '.newtouchcode/mode', recursive: false },
+    { path: '.newtouchcode/modes', recursive: false }
+  ]
+}
+
 const PROJECT_MODEL_LAYERS: Readonly<Record<string, ProjectModelLayers>> = {
   opencode: OPENCODE_PROJECT_MODEL_LAYERS,
   opencode2: OPENCODE_PROJECT_MODEL_LAYERS,
+  newtouchcode: NEWTOUCHCODE_PROJECT_MODEL_LAYERS,
   // OMP also merges other agents' project settings.
   omp: {
     files: [

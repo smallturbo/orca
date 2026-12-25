@@ -39,7 +39,7 @@ export function isHistoricalProviderTimelineItem(
     !turnItem ||
     !turn?.userItemId ||
     identity?.provider !== 'legacy' ||
-    !['grok', 'opencode', 'opencode2'].includes(identity.agent) ||
+    !['grok', 'opencode', 'opencode2', 'newtouchcode'].includes(identity.agent) ||
     identity.recordId !== `turn-lifecycle:${turn.turnId}`
   ) {
     return false

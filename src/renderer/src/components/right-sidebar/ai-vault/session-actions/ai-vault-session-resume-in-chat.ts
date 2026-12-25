@@ -47,6 +47,7 @@ export function aiVaultSessionResumeInChatWorkspaceMatters(
     agent === 'omp' ||
     agent === 'opencode' ||
     agent === 'opencode2' ||
+    agent === 'newtouchcode' ||
     agent === 'pi'
   )
 }

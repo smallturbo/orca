@@ -150,6 +150,7 @@ const FORK_ARGV: Partial<
 const FORKS_THROUGH_CHAT: ReadonlySet<string> = new Set<ResumableTuiAgent>([
   'opencode',
   'opencode2',
+  'newtouchcode',
   'omp'
 ])
 

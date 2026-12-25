@@ -15,9 +15,21 @@ import {
   listOpenCodeDatabasesInDirectory
 } from '../../../opencode-usage/opencode-database-discovery'
 
+import { resolveNewtouchCodeDatabasePath } from '../../../newtouchcode/data-directory'
+import type { OpenCodeTranscriptAgent } from './transcript-opencode-sqlite-query'
+
 // ZCode sessions belong only to its own store.
 function zcodeTranscriptDatabasePaths(wslHomeDirs: readonly string[]): string[] {
   return [homedir(), ...wslHomeDirs].map((home) => join(home, '.zcode', 'cli', 'db', 'db.sqlite'))
+}
+
+// NewtouchCode sessions belong only to its own store; NEWTOUCHCODE_DB may relocate the native one.
+function newtouchCodeTranscriptDatabasePaths(wslHomeDirs: readonly string[]): string[] {
+  const native = resolveNewtouchCodeDatabasePath()
+  return [
+    ...(native ? [native] : []),
+    ...wslHomeDirs.map((home) => join(home, '.local', 'share', 'newtouchcode', 'newtouchcode.db'))
+  ]
 }
 
 /** Readers for every listed WSL root; the registry drops any distro left out. */
@@ -33,7 +45,7 @@ export async function configureOpenCodeTranscriptWslReaders(
 export async function discoverOpenCodeTranscriptDatabase(
   sessionId?: string,
   signal?: AbortSignal,
-  agent?: 'zcode'
+  agent?: OpenCodeTranscriptAgent
 ): Promise<string | null> {
   signal?.throwIfAborted()
   const deadline = new AbortController()
@@ -61,7 +73,7 @@ export async function discoverOpenCodeTranscriptDatabase(
       probed.add(dbPath)
       try {
         if (
-          agent === 'zcode' &&
+          (agent === 'zcode' || agent === 'newtouchcode') &&
           !(await waitForPromiseWithSignal(
             wslGatedAccess(dbPath, 'exact', boundedSignal),
             boundedSignal
@@ -86,7 +98,7 @@ export async function discoverOpenCodeTranscriptDatabase(
       } catch (error) {
         boundedSignal.throwIfAborted()
         if (
-          agent === 'zcode' &&
+          (agent === 'zcode' || agent === 'newtouchcode') &&
           error instanceof Error &&
           'code' in error &&
           error.code === 'ENOENT'
@@ -99,8 +111,10 @@ export async function discoverOpenCodeTranscriptDatabase(
     return null
   }
   try {
-    if (agent === 'zcode') {
-      const native = await findSession(zcodeTranscriptDatabasePaths([]))
+    if (agent === 'zcode' || agent === 'newtouchcode') {
+      const pathsForHomes =
+        agent === 'zcode' ? zcodeTranscriptDatabasePaths : newtouchCodeTranscriptDatabasePaths
+      const native = await findSession(pathsForHomes([]))
       if (native) {
         return native
       }
@@ -110,7 +124,7 @@ export async function discoverOpenCodeTranscriptDatabase(
       if (homes.length > 0) {
         await configureOpenCodeTranscriptWslReaders(homes, boundedSignal)
       }
-      const wsl = await findSession(zcodeTranscriptDatabasePaths(homes))
+      const wsl = await findSession(pathsForHomes(homes))
       if (wsl) {
         return wsl
       }

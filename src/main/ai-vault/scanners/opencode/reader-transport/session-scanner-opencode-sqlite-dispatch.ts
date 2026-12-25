@@ -28,6 +28,11 @@ import {
   parseOpenCode2SqliteSession
 } from '../../opencode2/session-scanner-opencode2-sqlite'
 import {
+  captureNewtouchCodeSqliteSession,
+  listNewtouchCodeSqliteSessions,
+  parseNewtouchCodeSqliteSession
+} from '../../newtouchcode/session-scanner-newtouchcode-sqlite'
+import {
   hasHermesSession,
   readHermesChatTranscript
 } from '../../../../native-chat/transcript-history/hermes/transcript-hermes-sqlite'
@@ -53,6 +58,11 @@ const historyReaders = {
     list: listOpenCode2SqliteSessions,
     parse: parseOpenCode2SqliteSession,
     capture: captureOpenCode2SqliteSession
+  },
+  newtouchcode: {
+    list: listNewtouchCodeSqliteSessions,
+    parse: parseNewtouchCodeSqliteSession,
+    capture: captureNewtouchCodeSqliteSession
   },
   hermes: {
     list: listHermesSqliteSessions,

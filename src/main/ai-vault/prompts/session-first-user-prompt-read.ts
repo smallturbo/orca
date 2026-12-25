@@ -84,6 +84,7 @@ async function parseSessionForFullFirstUserPrompt(args: {
   if (
     agent === 'opencode' ||
     agent === 'opencode2' ||
+    agent === 'newtouchcode' ||
     agent === 'zcode' ||
     agent === 'hermes' ||
     agent === 'devin'

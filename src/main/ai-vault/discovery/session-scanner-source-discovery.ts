@@ -8,6 +8,7 @@ import { opencodeDiscoveries } from '../scanners/opencode/session-scanner-openco
 import { zcodeDiscoveries } from '../scanners/zcode/session-scanner-zcode-sources'
 import { devinDatabaseDiscoveries } from '../scanners/devin/session-scanner-devin-sources'
 import { hermesDiscoveries } from '../scanners/hermes/session-scanner-hermes-sources'
+import { newtouchCodeDiscoveries } from '../scanners/newtouchcode/session-scanner-newtouchcode-sources'
 import { antigravityDiscoveries } from '../scanners/antigravity/session-scanner-antigravity-sources'
 import { cursorAcpDiscoveries } from '../scanners/cursor/session-scanner-cursor-acp-sessions'
 import {
@@ -41,6 +42,7 @@ export async function discoverAiVaultSessionSources(args: {
       ...opencodeDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
       ...zcodeDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
       ...hermesDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
+      ...newtouchCodeDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
       ...devinDatabaseDiscoveries(options, wslHomeDirs, limitPerAgent, issues),
       ...antigravityDiscoveries(
         options,

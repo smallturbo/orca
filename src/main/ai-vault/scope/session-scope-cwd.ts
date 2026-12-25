@@ -194,6 +194,7 @@ export const AI_VAULT_SCOPE_CWD_SOURCES: Record<AiVaultAgent, SessionScopeCwdSou
   antigravity: PARSE,
   copilot: PARSE,
   opencode2: PARSE,
+  newtouchcode: PARSE,
   zcode: PARSE,
   devin: PARSE,
   kimi: PARSE,

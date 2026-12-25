@@ -1,8 +1,19 @@
 const OPENCODE_SQLITE_PATH_SEPARATOR = '#'
-const SQLITE_DATABASE_NAMES = { zcode: 'db.sqlite', hermes: 'state.db', devin: 'sessions.db' }
+const SQLITE_DATABASE_NAMES = {
+  newtouchcode: 'newtouchcode.db',
+  zcode: 'db.sqlite',
+  hermes: 'state.db',
+  devin: 'sessions.db'
+}
 
 /** Agents whose Session History rows are `<database>#<session id>` references into one SQLite store. */
-export type SqliteSessionAgent = 'opencode' | 'opencode2' | 'zcode' | 'hermes' | 'devin'
+export type SqliteSessionAgent =
+  | 'opencode'
+  | 'opencode2'
+  | 'newtouchcode'
+  | 'zcode'
+  | 'hermes'
+  | 'devin'
 
 export function buildOpenCodeSqliteCandidatePath(dbPath: string, sessionId: string): string {
   return `${dbPath}${OPENCODE_SQLITE_PATH_SEPARATOR}${sessionId}`

@@ -175,7 +175,8 @@ const COMMANDS_BY_AGENT: Partial<Record<AgentType, readonly SlashCommandSuggesti
   codex: CODEX_COMMANDS,
   omp: OMP_COMMANDS,
   opencode: OPENCODE_COMMANDS,
-  opencode2: OPENCODE_COMMANDS
+  opencode2: OPENCODE_COMMANDS,
+  newtouchcode: OPENCODE_COMMANDS
 }
 
 /** Known slash commands for an agent, falling back to a small common set so the

@@ -24,14 +24,17 @@ import type {
 import { scopeOnlyScan, scopeWalksAgentFiles } from '../../../scope/session-scope-cwd'
 
 export async function discoverStandaloneSqliteSessions(
-  agent: 'zcode' | 'devin',
+  agent: 'zcode' | 'devin' | 'newtouchcode',
   dbPath: string,
   options: AiVaultScanOptions,
   limit: number,
   issues: AiVaultScanIssue[]
 ): Promise<SessionFileDiscovery> {
-  const rootDir = agent === 'devin' ? dirname(dbPath) : dbPath
-  const sqliteContainer = agent === 'devin' ? { path: dbPath, fullyEnumerated: false } : undefined
+  const rootDir = agent === 'zcode' ? dbPath : dirname(dbPath)
+  const sqliteContainer =
+    agent === 'devin' || agent === 'newtouchcode'
+      ? { path: dbPath, fullyEnumerated: false }
+      : undefined
   const empty = { agent, rootDir, files: [], sqliteContainer }
   try {
     if (!(await wslGatedAccess(dbPath, 'scan', options.signal))) {

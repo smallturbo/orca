@@ -51,13 +51,19 @@ function buildSessionListQuery(db: SyncDatabase, limited: boolean, scoped: boole
           ${limited ? 'LIMIT ?' : ''}`
 }
 
-function rowToCandidate(row: SessionRow, dbPath: string): SessionFileCandidate {
+type OpenCode2StoreAgent = 'opencode2' | 'newtouchcode'
+
+function rowToCandidate(
+  row: SessionRow,
+  dbPath: string,
+  agent: OpenCode2StoreAgent
+): SessionFileCandidate {
   const mtimeMs =
     typeof row.time_updated === 'number' && row.time_updated > 0
       ? row.time_updated
       : row.time_created
   return {
-    agent: 'opencode2',
+    agent,
     file: {
       path: buildOpenCodeSqliteCandidatePath(dbPath, row.id),
       mtimeMs,
@@ -67,10 +73,13 @@ function rowToCandidate(row: SessionRow, dbPath: string): SessionFileCandidate {
   }
 }
 
-function dedupeAndSortCandidates(candidates: SessionFileCandidate[]): SessionFileCandidate[] {
+function dedupeAndSortCandidates(
+  candidates: SessionFileCandidate[],
+  agent: OpenCode2StoreAgent
+): SessionFileCandidate[] {
   const candidatesBySessionId = new Map<string, SessionFileCandidate>()
   for (const candidate of candidates) {
-    const parsed = splitOpenCodeSqliteCandidate(candidate.file.path)
+    const parsed = splitOpenCodeSqliteCandidate(candidate.file.path, agent)
     if (!parsed) {
       continue
     }
@@ -85,13 +94,15 @@ function dedupeAndSortCandidates(candidates: SessionFileCandidate[]): SessionFil
 }
 
 /** Skip databases without readable v2 session tables; report query failures as scan issues. */
-export async function listOpenCode2SqliteSessions(args: {
+export async function listOpenCode2FamilySqliteSessions(args: {
   dbPaths: readonly string[]
   limit: number
   issues: AiVaultScanIssue[]
   /** Lists only sessions whose directory is in scope, newest `limit` of them. */
   scopePaths?: readonly string[]
+  agent: OpenCode2StoreAgent
 }): Promise<SessionFileCandidate[]> {
+  const agent = args.agent
   const candidates: SessionFileCandidate[] = []
   const scoped = args.scopePaths !== undefined && args.scopePaths.length > 0
   for (const dbPath of args.dbPaths) {
@@ -112,11 +123,11 @@ export async function listOpenCode2SqliteSessions(args: {
           ? scopedSessionRows(listed, args.scopePaths, args.limit, dbPath)
           : listed
       for (const row of rows) {
-        candidates.push(rowToCandidate(row, dbPath))
+        candidates.push(rowToCandidate(row, dbPath, agent))
       }
     } catch (err) {
       args.issues.push({
-        agent: 'opencode2',
+        agent,
         path: dbPath,
         message: errorMessage(err)
       })
@@ -124,5 +135,14 @@ export async function listOpenCode2SqliteSessions(args: {
       db?.close()
     }
   }
-  return dedupeAndSortCandidates(candidates)
+  return dedupeAndSortCandidates(candidates, agent)
+}
+
+export async function listOpenCode2SqliteSessions(args: {
+  dbPaths: readonly string[]
+  limit: number
+  issues: AiVaultScanIssue[]
+  scopePaths?: readonly string[]
+}): Promise<SessionFileCandidate[]> {
+  return listOpenCode2FamilySqliteSessions({ ...args, agent: 'opencode2' })
 }

@@ -1,6 +1,7 @@
 import { createImportedForkTip } from '../../agent-session-journal/history-import/imported-fork-tip'
 import type {
   OpenCodeForkTipEvent,
+  OpenCodeTranscriptAgent,
   OpenCodeTranscriptItem,
   OpenCodeTranscriptPage,
   OpenCodeTranscriptSignal
@@ -25,13 +26,13 @@ export type OpenCodeTranscriptDeps = {
   resolveDbPath?: (
     sessionId?: string,
     signal?: AbortSignal,
-    agent?: 'zcode'
+    agent?: OpenCodeTranscriptAgent
   ) => Promise<string | null>
   readSignal?: (
     dbPath: string,
     sessionId: string,
     signal?: AbortSignal,
-    agent?: 'zcode'
+    agent?: OpenCodeTranscriptAgent
   ) => Promise<OpenCodeTranscriptSignal | null>
   readPage?: (
     args: {
@@ -39,7 +40,7 @@ export type OpenCodeTranscriptDeps = {
       sessionId: string
       limit: number
       beforeMessageRowId?: number
-      agent?: 'zcode'
+      agent?: OpenCodeTranscriptAgent
     },
     signal?: AbortSignal
   ) => Promise<OpenCodeTranscriptPage | null>
@@ -52,21 +53,36 @@ export const openCodeTranscriptDefaultDeps: Required<OpenCodeTranscriptDeps> = {
   readPage: (args, signal) => readOpenCodeTranscriptPageViaWorker(args, signal)
 }
 
+/** Bind the fork agent once for every page read in a subscription. */
+export function createOpenCodeReadPage(
+  deps: OpenCodeTranscriptDeps,
+  signal: AbortSignal,
+  agent: OpenCodeTranscriptAgent | undefined
+): NonNullable<OpenCodeTranscriptDeps['readPage']> {
+  return (page) =>
+    (deps.readPage ?? openCodeTranscriptDefaultDeps.readPage)(
+      { ...page, ...(agent ? { agent } : {}) },
+      signal
+    )
+}
+
 export type OpenCodeTailResult =
   | { messages: NativeChatMessage[]; hasMore: boolean; beforeOffset: number }
   | { error: string; notFound?: true }
 
 export async function readOpenCodeNativeChatTranscriptTail(
-  args: { sessionId: string; limit: number; beforeOffset?: number; agent?: 'zcode' },
+  args: { sessionId: string; limit: number; beforeOffset?: number; agent?: string | null },
   deps: OpenCodeTranscriptDeps = {},
   signal?: AbortSignal
 ): Promise<OpenCodeTailResult> {
   const limit = openCodeTranscriptPageLimit(args.limit > 0 ? args.limit : DESKTOP_READ_WINDOW)
+  const openCodeAgent =
+    args.agent === 'zcode' || args.agent === 'newtouchcode' ? args.agent : undefined
   try {
     const dbPath = await (deps.resolveDbPath ?? openCodeTranscriptDefaultDeps.resolveDbPath)(
       args.sessionId,
       signal,
-      args.agent
+      openCodeAgent
     )
     if (!dbPath) {
       return { error: HOST_COPY.transcriptUnavailable, notFound: true }
@@ -77,7 +93,7 @@ export async function readOpenCodeNativeChatTranscriptTail(
         sessionId: args.sessionId,
         limit,
         ...(args.beforeOffset !== undefined ? { beforeMessageRowId: args.beforeOffset } : {}),
-        ...(args.agent ? { agent: args.agent } : {})
+        ...(openCodeAgent ? { agent: openCodeAgent } : {})
       },
       signal
     )
@@ -98,7 +114,7 @@ export async function readOpenCodeNativeChatTranscriptFull(
   sessionId: string,
   deps: OpenCodeTranscriptDeps = {},
   signal?: AbortSignal,
-  agent?: 'zcode'
+  agent?: string | null
 ): Promise<ReadTranscriptResult> {
   // Reverse newest-first windows while preserving order inside each page.
   const pages: OpenCodeTranscriptItem[][] = []
@@ -107,11 +123,12 @@ export async function readOpenCodeNativeChatTranscriptFull(
   let bytes = 0
   let cursor: number | undefined
   let sourceEmpty = false
+  const openCodeAgent = agent === 'zcode' || agent === 'newtouchcode' ? agent : undefined
   try {
     const dbPath = await (deps.resolveDbPath ?? openCodeTranscriptDefaultDeps.resolveDbPath)(
       sessionId,
       signal,
-      agent
+      openCodeAgent
     )
     if (!dbPath) {
       return { error: HOST_COPY.transcriptUnavailable, notFound: true }
@@ -124,7 +141,7 @@ export async function readOpenCodeNativeChatTranscriptFull(
           sessionId,
           limit: 500,
           ...(cursor !== undefined ? { beforeMessageRowId: cursor } : {}),
-          ...(agent ? { agent } : {})
+          ...(openCodeAgent ? { agent: openCodeAgent } : {})
         },
         signal
       )

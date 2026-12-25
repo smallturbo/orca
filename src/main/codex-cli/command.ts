@@ -182,6 +182,15 @@ function* findOpenCodeCommand(name: string): CliFsReads<string | null> {
   )
 }
 
+/** Async guest-native NewtouchCode CLI lookup for `session delete`. */
+export async function resolveNewtouchCodeCommandForDelete(): Promise<string | null> {
+  const mounts = await readGuestWindowsDriveMountsAsync()
+  const allowed = mounts.length
+    ? (path: string) => !isUnderWindowsDriveMount(resolve(path), mounts)
+    : undefined
+  return runCliFsReadsAsync(findOpenCodeCommand('newtouchcode'), {}, allowed)
+}
+
 /** Async guest-native OpenCode 2 CLI lookup; prefers `opencode2` when installed alongside v1 `opencode`. */
 export async function resolveOpenCodeCommandForDelete(): Promise<string | null> {
   const mounts = await readGuestWindowsDriveMountsAsync()
