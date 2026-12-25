@@ -1,0 +1,63 @@
+name: Build macOS Local (ad-hoc)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
+    runs-on: ${{ matrix.arch == 'x64' && 'macos-15-intel' || 'macos-15' }}
+    timeout-minutes: 150
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install desktop dependencies
+        run: bash .github/scripts/install-desktop-dependencies.sh
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: pnpm install --frozen-lockfile
+
+      - name: Build release assets
+        run: pnpm build:release
+
+      - name: Ensure Electron native runtime
+        run: pnpm ensure:electron-runtime
+
+      - name: Package macOS dmg and zip (local ad-hoc)
+        run: node config/scripts/desktop-distribution/macos/build-mac-local.mjs dmg zip --${{ matrix.arch }}
+
+      - name: List artifacts
+        run: ls -lh dist/orca-macos-* || true
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-macos-local-${{ matrix.arch }}
+          path: |
+            dist/orca-macos-${{ matrix.arch }}.dmg
+            dist/orca-macos-${{ matrix.arch }}.zip
+          if-no-files-found: error
