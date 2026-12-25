@@ -236,6 +236,8 @@
 2 src/main/native-chat/agent-session-attachments/agent-session-attachment-claims.ts
 1 src/main/native-chat/agent-session-journal/database/journal-host-database.ts
 2 src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-spawn.ts
+7 src/main/newtouchcode/hook-service.ts # PTY launch builds the config overlay like the opencode/mimo status hook services
+1 src/main/newtouchcode/launch-path.ts # PTY launch checks ~/.newtouchcode/bin before appending the child PATH
 2 src/main/node-runtime/managed-runtime-release-install.ts
 7 src/main/node-runtime/managed-runtime-release.ts
 11 src/main/notebook/python-environments.ts

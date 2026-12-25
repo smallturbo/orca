@@ -3,7 +3,7 @@ import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { OPENCODE_REACTIVE_ACP_DIALECT } from '../acp/acp-dialects/opencode-dialect'
 import { OPENCODE2_MINIMUM_VERSIONS } from '../acp/launch/acp-minimum-versions'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
-import { deliverNewtouchCodeInstructions } from '../acp/launch/acp-instructions'
+import { deliverNewtouchCodeInstructions } from './acp-instructions'
 import {
   openCodeUserConfigFiles,
   type OpenCodeConfigLayout

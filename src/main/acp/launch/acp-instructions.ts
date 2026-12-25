@@ -2,9 +2,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, rename, rm, rmdir, unlink, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
 import { z } from 'zod'
 import { nativeChatScratchFolderName } from '../../native-chat/conversation-files/native-chat-scratch-folder'
 import { nativeChatVisualsScratchNote } from '../../native-chat/conversation-files/native-chat-visuals-delivery'
@@ -90,7 +88,7 @@ type AcpInstructionsLaunchInput = (input: {
   version: string | null
 }) => Promise<AcpInstructionsLaunch | null>
 
-const givenEachStart = (launch: AcpInstructionsLaunchInput): AcpInstructionsDelivery => ({
+export const givenEachStart = (launch: AcpInstructionsLaunchInput): AcpInstructionsDelivery => ({
   eachStart: true,
   launch
 })
@@ -136,7 +134,7 @@ export const deliverAntigravityInstructions: AcpInstructionsDelivery = {
 
 /** OpenCode 1.x and its forks: appended to the user's own inline instructions in `variable`, never
  *  replacing them. */
-function inlineConfigInstructions(variable: string): AcpInstructionsLaunchInput {
+export function inlineConfigInstructions(variable: string): AcpInstructionsLaunchInput {
   return async ({ env, file }) => {
     const content = withOpenCodeInstructionsFile(
       readEnvironmentVariable(env, variable),
@@ -174,27 +172,6 @@ export const deliverOpenCodeInstructions = givenEachStart(
       return { env: { OPENCODE_CONFIG_DIR: configDir }, release }
     }
     return deliverOpenCode1Instructions(input)
-  }
-)
-
-export const deliverNewtouchCodeInstructions = givenEachStart(
-  async (input): Promise<AcpInstructionsLaunch | null> => {
-    const { text, emptyFolder, env, version } = input
-    if (openCodeTakesConfigDirInstructions(version)) {
-      const configDir = await emptyFolder()
-      const release = () => removeTreeKeepingLinkTargets(configDir)
-      const sourceConfigDir =
-        readEnvironmentVariable(env, 'NEWTOUCHCODE_CONFIG_DIR')?.trim() ||
-        resolveOpenCodeConfigDirectory(env, homedir(), 'newtouchcode')
-      await writeOpenCodeInstructionsConfigDir(configDir, sourceConfigDir, text).catch(
-        async (error: unknown) => {
-          await release()
-          throw error
-        }
-      )
-      return { env: { NEWTOUCHCODE_CONFIG_DIR: configDir }, release }
-    }
-    return inlineConfigInstructions('OPENCODE_CONFIG_CONTENT')(input)
   }
 )
 
@@ -342,7 +319,7 @@ export async function writeAcpInstructionsFolder(
 }
 
 /** Removes a tree, unlinking links and junctions rather than descending into them (#1083). */
-async function removeTreeKeepingLinkTargets(path: string): Promise<void> {
+export async function removeTreeKeepingLinkTargets(path: string): Promise<void> {
   const stats = await lstat(path).catch(() => null)
   if (!stats) {
     return

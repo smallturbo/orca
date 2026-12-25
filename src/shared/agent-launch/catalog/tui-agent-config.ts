@@ -5,6 +5,7 @@ import {
 } from '../../cli/orca-cli-command-name'
 import type { TuiAgentConfig, TuiAgentConfigSource } from './tui-agent-config-types'
 import { MINIMAX_CODE_SUBCOMMANDS } from '../../agent-status/process/minimax-code-non-interactive-command'
+import { NEWTOUCHCODE_TUI_AGENT_CONFIG } from './tui-agent-newtouchcode-config'
 
 function resolveTuiAgentConfig(source: TuiAgentConfigSource): TuiAgentConfig {
   return {
@@ -125,18 +126,7 @@ const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
       'opencode-2-0-14-timed-cold-standalone'
     ]
   },
-  newtouchcode: {
-    detectCmd: 'newtouchcode',
-    // The private server inherits this pane's hook endpoint and identity.
-    launchCmd: 'newtouchcode --standalone',
-    promptInjectionMode: 'flag-prompt',
-    draftPasteReadySignal: 'render-cursor-after-bracketed-paste',
-    submitPasteReadySignal: 'opencode-agent-row',
-    draftPasteReadyTimeoutMs: 20_000,
-    submitRetryBudgetMs: 1000,
-    ctrlEnterEncoding: 'csi-u',
-    kittyCmdArrowEncoding: 'ctrl-a-e'
-  },
+  newtouchcode: NEWTOUCHCODE_TUI_AGENT_CONFIG,
   'mimo-code': {
     detectCmd: 'mimo',
     promptInjectionMode: 'flag-prompt',
