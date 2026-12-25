@@ -718,6 +718,7 @@
 1 src/main/network/macos-tailscale-dns-diagnostic.ts
 13 src/main/newtouchcode/hook-service.ts # PTY launch overlay mirror, same pattern as the opencode/mimo status hook services
 2 src/main/newtouchcode/pty-env.ts # PTY launch overlay and bin-dir fallback checks
+2 src/main/newtouchcode/transcript-import.ts # transcript import admission checks, same as opencode-transcript-import.ts
 3 src/main/node-runtime/managed-runtime-installation.ts
 1 src/main/node-runtime/managed-runtime-release-install.ts
 1 src/main/node-runtime/managed-runtime-release-users.ts # the windows-process-tree loader: one cached readFileSync per process (relay addon check); read only when a launch runs from a managed release
