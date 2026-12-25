@@ -63,6 +63,7 @@ export function isolatedScanRoots(root: string) {
     opencodeStorageDir: join(root, 'opencode-storage'),
     // Avoid discovering the user’s real OpenCode database.
     opencodeDbPaths: [] as readonly string[],
+    newtouchcodeDbPaths: [] as readonly string[],
     zcodeDbPath: join(root, 'zcode', 'db.sqlite'),
     grokSessionsDir: join(root, 'grok-sessions'),
     devinTranscriptsDir: join(root, 'devin-transcripts'),

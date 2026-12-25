@@ -19,6 +19,7 @@ function validRequest(value: unknown): value is OpenCodeSqliteWorkerRequest {
     !('kind' in value) ||
     ('agent' in value &&
       value.agent !== 'opencode2' &&
+      value.agent !== 'newtouchcode' &&
       value.agent !== 'zcode' &&
       value.agent !== 'hermes' &&
       value.agent !== 'devin') ||

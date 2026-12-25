@@ -37,6 +37,8 @@ export type SqliteListArgs = Omit<Parameters<OpenCodeSqliteWorkerClient['list']>
 export const listOpenCodeSqliteSessionsViaWorker = (args: SqliteListArgs) => listForHost(args)
 export const listOpenCode2SqliteSessionsViaWorker = (args: SqliteListArgs) =>
   listForHost({ ...args, agent: 'opencode2' })
+export const listNewtouchCodeSqliteSessionsViaWorker = (args: SqliteListArgs) =>
+  listForHost({ ...args, agent: 'newtouchcode' })
 
 export async function listForHost(
   args: Parameters<OpenCodeSqliteWorkerClient['list']>[0]
@@ -239,7 +241,7 @@ export async function readOpenCodeTranscriptPageViaWorker(
     sessionId: string
     limit: number
     beforeMessageRowId?: number
-    agent?: 'zcode'
+    agent?: 'zcode' | 'newtouchcode'
   },
   signal?: AbortSignal
 ) {
@@ -257,7 +259,7 @@ export async function readOpenCodeTranscriptSignalViaWorker(
   args: {
     dbPath: string
     sessionId: string
-    agent?: 'zcode'
+    agent?: 'zcode' | 'newtouchcode'
   },
   signal?: AbortSignal
 ) {

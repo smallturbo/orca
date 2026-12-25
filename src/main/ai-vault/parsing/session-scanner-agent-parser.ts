@@ -136,6 +136,12 @@ export async function parseAgentSessionFile(
       }
       return null
     }
+    case 'newtouchcode': {
+      const sqliteCandidate = splitOpenCodeSqliteCandidate(candidate.file.path, 'newtouchcode')
+      return sqliteCandidate
+        ? readOpenCodeSqliteCandidate(sqliteCandidate, platform, messages, signal, 'newtouchcode')
+        : null
+    }
     case 'zcode': {
       const sqliteCandidate = splitOpenCodeSqliteCandidate(candidate.file.path, 'zcode')
       return sqliteCandidate

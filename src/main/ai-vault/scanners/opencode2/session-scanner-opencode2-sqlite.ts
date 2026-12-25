@@ -3,10 +3,7 @@ import {
   OPENCODE_CAPTURE_RECORD_LIMIT
 } from '../opencode/sqlite/opencode-transcript-capture-limits'
 import { openOpenCodeDatabaseReadonly } from '../opencode/sqlite/session-scanner-opencode-sqlite-open'
-import type {
-  AiVaultSession,
-  AiVaultSessionPreviewMessage
-} from '../../../../shared/ai-vault/contracts/ai-vault-types'
+import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import {
   createAccumulator,
   finalizeSession,
@@ -14,17 +11,22 @@ import {
   timestampIso
 } from '../../parsing/session-scanner-accumulator'
 import { addDecodedSessionMessage } from '../../parsing/session-scanner-messages'
-import {
-  normalizeFullFirstUserPromptText,
-  shouldCaptureFullFirstUserPrompt
-} from '../../prompts/session-scanner-first-user-prompt'
+import { shouldCaptureFullFirstUserPrompt } from '../../prompts/session-scanner-first-user-prompt'
 import { normalizeTitleText } from '../../parsing/session-scanner-text-normalization'
 import { asRecord } from '../../parsing/session-record-fields'
 import {
-  extractOpenCode2MessageText,
   decodeOpenCode2Message,
   parseOpenCode2MessageRow
 } from './session-scanner-opencode2-message'
+import {
+  buildPreviewQuery,
+  canCountOpenCode2Messages,
+  canReadOpenCode2Messages,
+  extractModelId,
+  mapPreviewRole,
+  OPENCODE2_MESSAGE_TABLE,
+  readFirstUserPromptFromDb
+} from './session-scanner-opencode2-sqlite-preview'
 import type SyncDatabase from '../../../sqlite/sync-database'
 import { columnExists, tableExists } from '../../../opencode-usage/schema-helpers'
 import {
@@ -41,11 +43,8 @@ import type {
 // V2 stores tagged message JSON in session_message rather than v1 part rows; schemas vary by release.
 
 const OPENCODE2_SESSION_TABLE = 'session_v2'
-const OPENCODE2_MESSAGE_TABLE = 'session_message'
 
 const OPENCODE2_PREVIEW_LIMIT = 5
-// Bound preview probes: a single inline message can contain large tool output.
-const OPENCODE2_PREVIEW_MESSAGE_WINDOW = 100
 // Capture rows looked up in session_part per query.
 const CAPTURE_PART_BATCH = 100
 
@@ -88,14 +87,6 @@ function sessionNumberColumnSelect(db: SyncDatabase, columnName: string): string
   return columnExists(db, OPENCODE2_SESSION_TABLE, columnName) ? `s.${columnName}` : '0'
 }
 
-function canCountOpenCode2Messages(db: SyncDatabase): boolean {
-  return (
-    tableExists(db, OPENCODE2_MESSAGE_TABLE) &&
-    columnExists(db, OPENCODE2_MESSAGE_TABLE, 'session_id') &&
-    columnExists(db, OPENCODE2_MESSAGE_TABLE, 'type')
-  )
-}
-
 function buildSessionQuery(db: SyncDatabase): string {
   const messageCountSubquery = canCountOpenCode2Messages(db)
     ? `(SELECT COUNT(*) FROM ${OPENCODE2_MESSAGE_TABLE} m
@@ -119,84 +110,6 @@ function buildSessionQuery(db: SyncDatabase): string {
           FROM ${OPENCODE2_SESSION_TABLE} s
           WHERE s.id = ?
           LIMIT 1`
-}
-
-// Model refs may be a bare ID or JSON containing id/providerID, depending on the writer version.
-function extractModelId(modelText: string | null): string | null {
-  if (!modelText) {
-    return null
-  }
-  const trimmed = modelText.trim()
-  if (!trimmed) {
-    return null
-  }
-  if (!trimmed.startsWith('{')) {
-    return trimmed
-  }
-  try {
-    const record = asRecord(JSON.parse(trimmed))
-    if (typeof record?.id === 'string' && record.id.trim()) {
-      return record.id
-    }
-    if (typeof record?.modelID === 'string' && record.modelID.trim()) {
-      return record.modelID
-    }
-  } catch {
-    return null
-  }
-  return null
-}
-
-function mapPreviewRole(type: string | null): AiVaultSessionPreviewMessage['role'] {
-  if (type === 'user' || type === 'assistant' || type === 'system' || type === 'tool') {
-    return type
-  }
-  return 'unknown'
-}
-
-function readFirstUserPromptFromDb(db: SyncDatabase, sessionId: string): string | null {
-  if (!canReadOpenCode2Messages(db)) {
-    return null
-  }
-  try {
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The query projects the declared data column from the guarded OpenCode 2 table.
-    const rows = db
-      .prepare(
-        `SELECT data FROM ${OPENCODE2_MESSAGE_TABLE}
-         WHERE session_id = ?
-           AND type = 'user'
-         ORDER BY time_created ASC, seq ASC
-         LIMIT 1`
-      )
-      .all(sessionId) as { data: string }[]
-    const text = rows[0] ? extractOpenCode2MessageText(rows[0].data) : null
-    return text ? normalizeFullFirstUserPromptText(text) : null
-  } catch {
-    return null
-  }
-}
-
-function buildPreviewQuery(db: SyncDatabase): string | null {
-  if (!canReadOpenCode2Messages(db)) {
-    return null
-  }
-  return `SELECT id, type, data, time_created
-          FROM (SELECT id, type, data, time_created, seq FROM ${OPENCODE2_MESSAGE_TABLE}
-                WHERE session_id = ?
-                  AND type IN ('user','assistant')
-                ORDER BY time_created DESC, seq DESC
-                LIMIT ${OPENCODE2_PREVIEW_MESSAGE_WINDOW})
-          ORDER BY time_created DESC, seq DESC
-          LIMIT ?`
-}
-
-function canReadOpenCode2Messages(db: SyncDatabase): boolean {
-  return (
-    canCountOpenCode2Messages(db) &&
-    ['id', 'data', 'time_created', 'seq'].every((column) =>
-      columnExists(db, OPENCODE2_MESSAGE_TABLE, column)
-    )
-  )
 }
 
 function* readCaptureRows(db: SyncDatabase, sessionId: string): Generator<PreviewRow> {
@@ -238,13 +151,14 @@ function withCappedSessionParts(
 }
 
 /** Read v2 metadata and previews; absent required session schema returns null, while database errors propagate. */
-export async function parseOpenCode2SqliteSession(args: {
+export async function parseOpenCode2FamilySqliteSession(args: {
   dbPath: string
   sessionId: string
   platform: NodeJS.Platform
   messages?: TranscriptMessageSink
+  agent: 'opencode2' | 'newtouchcode'
 }): Promise<AiVaultSession | null> {
-  const { dbPath, sessionId, platform } = args
+  const { dbPath, sessionId, platform, agent } = args
   let db: SyncDatabase | null = null
   try {
     db = openReadonlyDatabase(dbPath)
@@ -262,7 +176,7 @@ export async function parseOpenCode2SqliteSession(args: {
         ? row.time_updated
         : row.time_created
     const accumulator = createAccumulator({
-      agent: 'opencode2',
+      agent,
       file: {
         path: dbPath,
         mtimeMs,
@@ -320,13 +234,32 @@ export async function parseOpenCode2SqliteSession(args: {
   }
 }
 
+export async function parseOpenCode2SqliteSession(args: {
+  dbPath: string
+  sessionId: string
+  platform: NodeJS.Platform
+  messages?: TranscriptMessageSink
+}): Promise<AiVaultSession | null> {
+  return parseOpenCode2FamilySqliteSession({ ...args, agent: 'opencode2' })
+}
+
+export async function captureOpenCode2FamilySqliteSession(args: {
+  dbPath: string
+  sessionId: string
+  platform: NodeJS.Platform
+  agent: 'opencode2' | 'newtouchcode'
+}): Promise<{ session: AiVaultSession | null; messages: TranscriptMessage[] }> {
+  const label = args.agent === 'newtouchcode' ? 'NewtouchCode' : 'OpenCode 2'
+  const { result, messages } = captureWithTextBudget(label, (sink) =>
+    parseOpenCode2FamilySqliteSession({ ...args, messages: sink })
+  )
+  return { session: await result, messages }
+}
+
 export async function captureOpenCode2SqliteSession(args: {
   dbPath: string
   sessionId: string
   platform: NodeJS.Platform
 }): Promise<{ session: AiVaultSession | null; messages: TranscriptMessage[] }> {
-  const { result, messages } = captureWithTextBudget('OpenCode 2', (sink) =>
-    parseOpenCode2SqliteSession({ ...args, messages: sink })
-  )
-  return { session: await result, messages }
+  return captureOpenCode2FamilySqliteSession({ ...args, agent: 'opencode2' })
 }

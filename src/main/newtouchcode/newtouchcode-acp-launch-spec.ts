@@ -10,6 +10,7 @@ import {
 } from '../opencode/model-launch/opencode-model-config-files'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import { openCodeForkSessionHistory } from '../opencode/transcripts/opencode-session-history'
+import { NEWTOUCHCODE_TRANSCRIPT_IMPORT } from './transcript-import'
 import { restoreOrStripOverlayEnv } from '../../shared/agent-launch/startup/agent-overlay-env'
 
 const NEWTOUCHCODE_CONFIG_LAYOUT: OpenCodeConfigLayout = {
@@ -94,6 +95,6 @@ export const NEWTOUCHCODE_LAUNCH_SPEC: AcpLaunchSpec = {
     ).readOpenCodeConfigModelEfforts(input),
   instructions: deliverNewtouchCodeInstructions,
   compaction: true,
-  transcriptImport: null,
+  transcriptImport: NEWTOUCHCODE_TRANSCRIPT_IMPORT,
   sessionHistory: openCodeForkSessionHistory('newtouchcode')
 }

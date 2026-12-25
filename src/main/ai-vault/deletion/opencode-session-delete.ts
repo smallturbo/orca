@@ -17,6 +17,10 @@ import {
   resolveOpenCodeDataDirectory,
   resolveOpenCodeDatabasePath
 } from '../../opencode/accounts/opencode-data-directory'
+import {
+  resolveNewtouchCodeDataDirectory,
+  resolveNewtouchCodeDatabasePath
+} from '../../newtouchcode/data-directory'
 import { isENOENT } from '../../filesystem/local-file-io/filesystem-path-containment'
 import {
   deleteOpenCodeSessionWithCli,
@@ -45,7 +49,7 @@ export async function deleteHostOpenCodeSession(
     return { outcome: 'rejected', agent, reason: 'invalid-path' }
   }
 
-  const target = await resolveOpenCodeDeleteTarget(targetRow.dbPath, args.wslHomeDirs)
+  const target = await resolveOpenCodeDeleteTarget(targetRow.dbPath, args.wslHomeDirs, agent)
   if (!target) {
     return { outcome: 'rejected', agent, reason: 'path-outside-known-roots' }
   }
@@ -60,6 +64,7 @@ export async function deleteHostOpenCodeSession(
   const result = await deleteOpenCodeSessionWithCli({
     dbPath: target.dbPath,
     sessionId: targetRow.sessionId,
+    ...(agent === 'newtouchcode' ? { agent } : {}),
     ...(target.wslDistro ? { wslDistro: target.wslDistro } : {})
   })
   if (result.outcome === 'deleted' || result.outcome === 'not-found') {
@@ -112,15 +117,17 @@ type OpenCodeDeleteTarget =
 
 async function resolveOpenCodeDeleteTarget(
   dbPath: string,
-  wslHomeDirs: readonly string[]
+  wslHomeDirs: readonly string[],
+  agent: AiVaultDatabaseRowAgent
 ): Promise<OpenCodeDeleteTarget | null> {
   const wsl = parseWslUncPath(dbPath)
   if (wsl) {
     const normalizedLinuxPath = posix.normalize(wsl.linuxPath)
+    const dataDirName = agent === 'newtouchcode' ? 'newtouchcode' : 'opencode'
     const roots = wslHomeDirs.flatMap((homeDir) => {
       const parsed = parseWslUncPath(homeDir)
       return parsed && parsed.distro.toLowerCase() === wsl.distro.toLowerCase()
-        ? [posix.join(posix.normalize(parsed.linuxPath), '.local', 'share', 'opencode')]
+        ? [posix.join(posix.normalize(parsed.linuxPath), '.local', 'share', dataDirName)]
         : []
     })
     if (!roots.some((root) => isPathInsideOrEqual(root, normalizedLinuxPath))) {
@@ -134,7 +141,7 @@ async function resolveOpenCodeDeleteTarget(
   }
 
   const resolvedDbPath = resolve(dbPath)
-  const roots = nativeDatabaseRoots()
+  const roots = nativeDatabaseRoots(agent)
   if (!roots.some((root) => isPathInsideOrEqual(root, resolvedDbPath))) {
     return null
   }
@@ -145,13 +152,24 @@ async function resolveOpenCodeDeleteTarget(
   return containment === 'missing' ? { missing: true } : { dbPath: resolvedDbPath }
 }
 
-function nativeDatabaseRoots(): string[] {
-  const override = resolveOpenCodeDatabasePath()
-  const roots = new Set<string>([
-    resolveOpenCodeDataDirectory(),
-    ...(override ? [dirname(override)] : []),
-    ...managedOpenCodeAccountDataDirs()
-  ])
+function nativeDatabaseRoots(agent: AiVaultDatabaseRowAgent): string[] {
+  const roots = new Set<string>()
+  if (agent === 'newtouchcode') {
+    const override = resolveNewtouchCodeDatabasePath()
+    roots.add(resolveNewtouchCodeDataDirectory())
+    if (override) {
+      roots.add(dirname(override))
+    }
+  } else {
+    const override = resolveOpenCodeDatabasePath()
+    roots.add(resolveOpenCodeDataDirectory())
+    if (override) {
+      roots.add(dirname(override))
+    }
+    for (const dir of managedOpenCodeAccountDataDirs()) {
+      roots.add(dir)
+    }
+  }
   return [...roots].filter((root) => isAbsolute(root))
 }
 

@@ -1,6 +1,9 @@
 import { OPENCODE_TRANSCRIPT_MAX_WINDOW } from '../../../../shared/agent-session/lifecycle/provider-handles/opencode-transcript-page-limit'
 import { pruneOpenCodeFingerprintCache } from './transcript-opencode-fingerprint-window'
-import type { OpenCodeTranscriptItem } from './transcript-opencode-sqlite-query'
+import type {
+  OpenCodeTranscriptAgent,
+  OpenCodeTranscriptItem
+} from './transcript-opencode-sqlite-query'
 
 /** Role and id of each message a row yields, in order. */
 function rowShapes(items: readonly OpenCodeTranscriptItem[]): Map<number, string> {
@@ -12,7 +15,7 @@ function rowShapes(items: readonly OpenCodeTranscriptItem[]): Map<number, string
 }
 
 /** What a live OpenCode subscription has published, bounded to the newest transcript window. */
-export function createOpenCodePublishedRows(agent?: 'zcode') {
+export function createOpenCodePublishedRows(agent?: OpenCodeTranscriptAgent) {
   const fingerprints = new Map<number, string>()
   const shapes = new Map<number, string>()
   let newestRowId = 0

@@ -28,7 +28,7 @@ export function openCodeForkSessionHistory(
   agent: 'kilo' | 'mimo-code' | 'newtouchcode'
 ): StructuredAgentSessionHistory {
   return {
-    rowAgents: [],
+    rowAgents: agent === 'newtouchcode' ? ['newtouchcode'] : [],
     resumeAgents: [agent],
     rowSessionId: (link) => link.handle.nativeId,
     parseResumeArgs: parseOpenCodeFamilyResumeArgs

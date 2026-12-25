@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { dirname, extname, join, relative, resolve } from 'node:path'
 import {
   resolveCodexCommandForDelete,
+  resolveNewtouchCodeCommandForDelete,
   resolveOpenCodeCommandForDelete
 } from '../../codex-cli/command'
 import { installedManagedAgentCommand } from '../../managed-agent-cli/managed-agent-cli-registry'
@@ -12,8 +13,8 @@ import {
   buildWslLoginShellCommand
 } from '../../../shared/shell/wsl/wsl-login-shell-command'
 import { normalizeRuntimePathForLocalPlatform } from '../../../shared/file-access/cross-platform-path'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { errorMessage } from '../../../shared/errors/error-message'
+import { buildWslDeleteShellCommand, deleteArgs } from './session-delete-wsl-command'
 import { resolveWslExecutablePathAsync } from '../../wsl/execution/wsl-executable-path'
 import { resolveWslInteropSpawnCwdAsync } from '../../wsl/execution/wsl-interop-spawn-directory'
 import { signalWslDistroLaunched } from '../../wsl/discovery/wsl-distro-launch-signal'
@@ -57,34 +58,46 @@ export async function deleteCodexSessionWithCli(args: {
   })
 }
 
-/** Delete an OpenCode session and its children through the OpenCode CLI. */
+/** Delete an OpenCode/NewtouchCode session and its children through its own CLI. */
 export async function deleteOpenCodeSessionWithCli(args: {
   dbPath: string
   sessionId: string
   wslDistro?: string
+  agent?: 'opencode2' | 'newtouchcode'
 }): Promise<SessionDeleteCliResult> {
   if (!OPENCODE_DELETE_SESSION_ID_PATTERN.test(args.sessionId)) {
     return { outcome: 'failed', error: 'Invalid OpenCode session ID.' }
   }
+  const agent = args.agent ?? 'opencode2'
   const dataDir = dirnameOf(args.dbPath)
   const xdgDataHome = dataDir ? dirnameOf(dataDir) : ''
+  const defaultDbPath =
+    agent === 'newtouchcode'
+      ? join(homedir(), '.local', 'share', 'newtouchcode', 'newtouchcode.db')
+      : join(homedir(), '.local', 'share', 'opencode', 'opencode.db')
   const defaultStore =
     !args.wslDistro &&
     normalizeRuntimePathForLocalPlatform(resolve(args.dbPath), process.platform) ===
-      normalizeRuntimePathForLocalPlatform(
-        resolve(join(homedir(), '.local', 'share', 'opencode', 'opencode.db')),
-        process.platform
-      )
+      normalizeRuntimePathForLocalPlatform(resolve(defaultDbPath), process.platform)
   return runDeleteCli({
-    agent: 'opencode',
+    agent,
     sessionId: args.sessionId,
     nativeEnv: defaultStore
       ? {}
-      : {
-          OPENCODE_DB: args.dbPath,
-          ...(xdgDataHome ? { XDG_DATA_HOME: xdgDataHome } : {})
-        },
-    clearInheritedEnv: defaultStore ? ['OPENCODE_DB', 'XDG_DATA_HOME'] : [],
+      : agent === 'newtouchcode'
+        ? {
+            NEWTOUCHCODE_DB: args.dbPath,
+            ...(xdgDataHome ? { XDG_DATA_HOME: xdgDataHome } : {})
+          }
+        : {
+            OPENCODE_DB: args.dbPath,
+            ...(xdgDataHome ? { XDG_DATA_HOME: xdgDataHome } : {})
+          },
+    clearInheritedEnv: defaultStore
+      ? agent === 'newtouchcode'
+        ? ['NEWTOUCHCODE_DB', 'OPENCODE_DB', 'XDG_DATA_HOME']
+        : ['OPENCODE_DB', 'XDG_DATA_HOME']
+      : [],
     standalone: !defaultStore,
     ...(args.wslDistro ? { wsl: { distro: args.wslDistro, dbPath: args.dbPath } } : {})
   })
@@ -107,7 +120,7 @@ async function isManagedOpenCode(program: string): Promise<boolean> {
 }
 
 async function runDeleteCli(args: {
-  agent: 'codex' | 'opencode'
+  agent: 'codex' | 'opencode' | 'opencode2' | 'newtouchcode'
   sessionId: string
   nativeEnv: Record<string, string>
   clearInheritedEnv?: readonly string[]
@@ -131,7 +144,7 @@ async function runDeleteCli(args: {
 }
 
 async function runNativeDelete(
-  agent: 'codex' | 'opencode',
+  agent: 'codex' | 'opencode' | 'opencode2' | 'newtouchcode',
   sessionId: string,
   env: Record<string, string>,
   clearInheritedEnv: readonly string[] = [],
@@ -141,12 +154,22 @@ async function runNativeDelete(
   const program =
     agent === 'codex'
       ? await resolveCodexCommandForDelete()
-      : await resolveOpenCodeCommandForDelete()
+      : agent === 'newtouchcode'
+        ? await resolveNewtouchCodeCommandForDelete()
+        : await resolveOpenCodeCommandForDelete()
   if (!program) {
-    return { code: null, output: '', timedOut: false, spawnError: 'OpenCode CLI not found.' }
+    return {
+      code: null,
+      output: '',
+      timedOut: false,
+      spawnError:
+        agent === 'newtouchcode' ? 'NewtouchCode CLI not found.' : 'OpenCode CLI not found.'
+    }
   }
   // Orca's copy must not leave its background service running from the release folder.
-  const privateServer = standalone || (agent === 'opencode' && (await isManagedOpenCode(program)))
+  const privateServer =
+    standalone ||
+    ((agent === 'opencode' || agent === 'opencode2') && (await isManagedOpenCode(program)))
   signal?.throwIfAborted()
   const childEnv = buildNativeDeleteEnv(process.env, env, clearInheritedEnv)
   try {
@@ -178,7 +201,7 @@ async function runNativeDelete(
 }
 
 async function runWslDelete(args: {
-  agent: 'codex' | 'opencode'
+  agent: 'codex' | 'opencode' | 'opencode2' | 'newtouchcode'
   sessionId: string
   signal?: AbortSignal
   wsl?: { distro: string; homePath?: string; dbPath?: string }
@@ -219,32 +242,7 @@ async function runWslDelete(args: {
   }
 }
 
-export function buildWslDeleteShellCommand(
-  agent: 'codex' | 'opencode',
-  target: string,
-  sessionId: string
-): string {
-  const quotedArgs = deleteArgs(agent, sessionId, true).map(quotePosixShell).join(' ')
-  if (agent === 'codex') {
-    return `CODEX_HOME=${quotePosixShell(target)} codex ${quotedArgs}`
-  }
-  const xdgDataHome = dirnameOf(dirnameOf(target))
-  const assignments = [
-    `OPENCODE_DB=${quotePosixShell(target)}`,
-    ...(xdgDataHome ? [`XDG_DATA_HOME=${quotePosixShell(xdgDataHome)}`] : [])
-  ].join(' ')
-  return `if command -v opencode2 >/dev/null 2>&1; then ${assignments} opencode2 ${quotedArgs}; else ${assignments} opencode ${quotedArgs}; fi`
-}
-
-export function deleteArgs(
-  agent: 'codex' | 'opencode',
-  sessionId: string,
-  standalone: boolean
-): string[] {
-  return agent === 'codex'
-    ? ['--no-daemon', 'delete', '--force', sessionId]
-    : ['session', 'delete', sessionId, ...(standalone ? ['--standalone'] : [])]
-}
+export { buildWslDeleteShellCommand, deleteArgs } from './session-delete-wsl-command'
 
 export function classifySessionDeleteResult(result: {
   code: number | null

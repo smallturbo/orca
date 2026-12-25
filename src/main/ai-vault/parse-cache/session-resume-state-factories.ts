@@ -68,6 +68,7 @@ export function resumableStateFactoryFor(
     case 'muse':
     case 'opencode':
     case 'opencode2':
+    case 'newtouchcode':
     case 'zcode':
     case 'rovo':
       return null

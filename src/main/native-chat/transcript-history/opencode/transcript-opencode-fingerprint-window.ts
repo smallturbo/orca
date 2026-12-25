@@ -1,7 +1,9 @@
+import type { OpenCodeTranscriptAgent } from './transcript-opencode-sqlite-query'
+
 export function pruneOpenCodeFingerprintCache(
   fingerprints: Map<number, string>,
   cap: number,
-  agent?: 'zcode'
+  agent?: OpenCodeTranscriptAgent
 ): void {
   if (fingerprints.size <= cap) {
     return

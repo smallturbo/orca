@@ -59,6 +59,7 @@ const logFileResolvers = {
   copilot: jsonlLog,
   opencode: () => null,
   opencode2: () => null,
+  newtouchcode: () => null,
   zcode: () => null,
   grok: (filePath) =>
     isGrokLegacySummaryPath(filePath)

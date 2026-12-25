@@ -31,6 +31,7 @@ export const SELF_CONTAINED_TRANSCRIPT_AGENTS = {
   antigravity: false, // Workspace history enriches the transcript separately.
   opencode: false, // SQLite or a separate message directory.
   opencode2: false,
+  newtouchcode: false, // SQLite session_v2 store; no plain transcript file.
   zcode: false,
   grok: false, // chat_history.jsonl supplies messages.
   hermes: false, // state.db supplies messages.

@@ -559,7 +559,7 @@
 2 src/main/ipc/profiles/orca-profiles.ts # eager list handler reads the profile index once; the action-handler name is only the lazy loader binding
 2 src/main/ipc/pty/delivery/producer-sync.ts
 2 src/main/ipc/pty/delivery/wire-session.ts
-8 src/main/ipc/pty/host-env/assembly.ts
+10 src/main/ipc/pty/host-env/assembly.ts # newtouchcode PTY overlay and PATH fallback
 6 src/main/ipc/pty/host-env/codex-home.ts
 2 src/main/ipc/pty/host-env/opencode-config.ts
 3 src/main/ipc/pty/host-env/pi-agent.ts
@@ -717,6 +717,7 @@
 2 src/main/native-chat/transcript-history/codex/codex-rollout-history-source.ts
 1 src/main/network/macos-tailscale-dns-diagnostic.ts
 13 src/main/newtouchcode/hook-service.ts # PTY launch overlay mirror, same pattern as the opencode/mimo status hook services
+2 src/main/newtouchcode/pty-env.ts # PTY launch overlay and bin-dir fallback checks
 3 src/main/node-runtime/managed-runtime-installation.ts
 1 src/main/node-runtime/managed-runtime-release-install.ts
 1 src/main/node-runtime/managed-runtime-release-users.ts # the windows-process-tree loader: one cached readFileSync per process (relay addon check); read only when a launch runs from a managed release

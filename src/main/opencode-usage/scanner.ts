@@ -12,6 +12,7 @@ import {
   listOpenCodeDatabases,
   listOpenCodeDatabasesInDirectory
 } from './opencode-database-discovery'
+import { listNewtouchCodeDatabases } from '../newtouchcode/database-discovery'
 import { parseOpenCodeUsageRow } from './opencode-usage-row-parsing'
 import { selectUsageRows } from './opencode-usage-row-queries'
 import {
@@ -124,7 +125,9 @@ export async function scanOpenCodeUsageDatabases(
 }> {
   const discovered = await Promise.all([
     listOpenCodeDatabases(),
-    ...accountDataDirs.map((dir) => listOpenCodeDatabasesInDirectory(dir))
+    ...accountDataDirs.map((dir) => listOpenCodeDatabasesInDirectory(dir)),
+    // NewtouchCode is an OpenCode 2 fork sharing the session_v2 token/cost schema.
+    listNewtouchCodeDatabases()
   ])
   const dbPaths = [...new Set(discovered.flat())]
   const previousByPath = new Map(

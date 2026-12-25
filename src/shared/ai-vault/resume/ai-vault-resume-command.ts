@@ -207,7 +207,7 @@ function defaultAiVaultResumeCommandBase(agent: AiVaultAgent): string {
     return 'hermes'
   }
   // Preserve launch subcommands and mode flags when resuming.
-  if (agent === 'rovo' || agent === 'opencode2' || agent === 'kiro') {
+  if (agent === 'rovo' || agent === 'opencode2' || agent === 'newtouchcode' || agent === 'kiro') {
     return TUI_AGENT_CONFIG[agent].launchCmd
   }
   return TUI_AGENT_CONFIG[agent].detectCmd
@@ -226,6 +226,7 @@ function buildAgentResumeInvocation(
       return `${baseCommand} --restore ${sessionArg}`
     case 'opencode2':
     case 'opencode':
+    case 'newtouchcode':
     case 'pi':
     // Kimi --session/-S is workspace-scoped; retain the cwd prefix or resume fails.
     // falls through

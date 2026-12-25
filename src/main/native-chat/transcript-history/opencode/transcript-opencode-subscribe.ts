@@ -8,7 +8,11 @@ import {
   type SubscribeNativeChatTranscriptArgs
 } from '../../transcript-watching/transcript-watch-contract'
 import type { OpenCodeTranscriptItem } from './transcript-opencode-sqlite-query'
-import { openCodeTranscriptDefaultDeps, type OpenCodeTranscriptDeps } from './transcript-opencode'
+import {
+  createOpenCodeReadPage,
+  openCodeTranscriptDefaultDeps,
+  type OpenCodeTranscriptDeps
+} from './transcript-opencode'
 import {
   openCodeTranscriptPageLimit,
   OPENCODE_TRANSCRIPT_MAX_WINDOW
@@ -20,17 +24,14 @@ export function subscribeOpenCodeNativeChatTranscript(
   args: SubscribeNativeChatTranscriptArgs,
   setupSignal?: AbortSignal,
   deps: OpenCodeTranscriptDeps = {},
-  agent?: 'zcode'
+  agent?: string | null
 ): NativeChatTranscriptSubscription {
   setupSignal?.throwIfAborted()
+  const openCodeAgent = agent === 'zcode' || agent === 'newtouchcode' ? agent : undefined
   const controller = new AbortController()
   const resolveDbPath = deps.resolveDbPath ?? openCodeTranscriptDefaultDeps.resolveDbPath
   const readSignal = deps.readSignal ?? openCodeTranscriptDefaultDeps.readSignal
-  const readPage = (page: Parameters<NonNullable<OpenCodeTranscriptDeps['readPage']>>[0]) =>
-    (deps.readPage ?? openCodeTranscriptDefaultDeps.readPage)(
-      { ...page, ...(agent ? { agent } : {}) },
-      controller.signal
-    )
+  const readPage = createOpenCodeReadPage(deps, controller.signal, openCodeAgent)
   const pollMs = args.resolvePollIntervalMs ?? OPENCODE_POLL_MS
   const initialLimit = openCodeTranscriptPageLimit(
     args.initialLimit && args.initialLimit > 0 ? args.initialLimit : DESKTOP_READ_WINDOW
@@ -42,8 +43,7 @@ export function subscribeOpenCodeNativeChatTranscript(
   let lastSignal: string | null = null
   let lastCounts = { messages: 0, parts: 0 }
   let windowLimit = initialLimit
-  const published = createOpenCodePublishedRows(agent)
-  const { fingerprints } = published
+  const published = createOpenCodePublishedRows(openCodeAgent)
   let gateErrorEmitted = false
   let settled = false
   let settleTimer: ReturnType<typeof setTimeout> | null = null
@@ -98,7 +98,7 @@ export function subscribeOpenCodeNativeChatTranscript(
       return
     }
     try {
-      dbPath ??= await resolveDbPath(args.sessionId, controller.signal, agent)
+      dbPath ??= await resolveDbPath(args.sessionId, controller.signal, openCodeAgent)
       if (closed) {
         return
       }
@@ -106,7 +106,7 @@ export function subscribeOpenCodeNativeChatTranscript(
         scheduleTick()
         return
       }
-      const signal = await readSignal(dbPath, args.sessionId, controller.signal, agent)
+      const signal = await readSignal(dbPath, args.sessionId, controller.signal, openCodeAgent)
       if (closed) {
         return
       }
@@ -174,11 +174,11 @@ export function subscribeOpenCodeNativeChatTranscript(
         !changed &&
         !shrinking &&
         page.hasMore &&
-        fingerprints.size === OPENCODE_TRANSCRIPT_MAX_WINDOW &&
+        published.fingerprints.size === OPENCODE_TRANSCRIPT_MAX_WINDOW &&
         page.items.length === OPENCODE_TRANSCRIPT_MAX_WINDOW
       ) {
         const oldest = page.items[0]!.rowid
-        const displaced = [...fingerprints.keys()].filter((rowid) => rowid < oldest)
+        const displaced = [...published.fingerprints.keys()].filter((rowid) => rowid < oldest)
         if (displaced.length > 0) {
           // Check displaced rows: tail eviction and deletion otherwise look identical.
           const older = await readPage({
@@ -193,12 +193,12 @@ export function subscribeOpenCodeNativeChatTranscript(
           }
           for (const item of older.items) {
             present.add(item.rowid)
-            changed ||= fingerprints.get(item.rowid) !== item.fingerprint
+            changed ||= published.fingerprints.get(item.rowid) !== item.fingerprint
           }
         }
       }
       // Balanced delete/append can hide a removed row before the new tail.
-      const removed = [...fingerprints.keys()].some((rowid) => !present.has(rowid))
+      const removed = [...published.fingerprints.keys()].some((rowid) => !present.has(rowid))
       // Republishing the whole window for one streaming row costs every consumer O(window) per poll.
       const updatesInPlace =
         args.onUpdate !== undefined &&
@@ -251,7 +251,7 @@ export function subscribeOpenCodeNativeChatTranscript(
 
   function rememberItems(items: OpenCodeTranscriptItem[]): void {
     published.remember(items)
-    windowLimit = Math.max(windowLimit, fingerprints.size)
+    windowLimit = Math.max(windowLimit, published.fingerprints.size)
   }
 
   // At the cap, publish a pageable tail so an out-of-window frontier cannot stall polling.
@@ -283,7 +283,7 @@ export function subscribeOpenCodeNativeChatTranscript(
       }
       const overlaps =
         agent === 'zcode'
-          ? replacement.items.some((item) => fingerprints.has(item.rowid))
+          ? replacement.items.some((item) => published.fingerprints.has(item.rowid))
           : oldest <= published.newestRowId
       if (
         shrinking ||

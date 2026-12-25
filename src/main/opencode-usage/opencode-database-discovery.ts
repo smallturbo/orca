@@ -91,8 +91,12 @@ function reportFailure(
 
 export function compareOpenCodeClaimPriority(left: string, right: string): number {
   // Prefer the live canonical database over stale copies; path order breaks remaining ties.
-  const leftRank = basename(left).toLowerCase() === 'opencode.db' ? 0 : 1
-  const rightRank = basename(right).toLowerCase() === 'opencode.db' ? 0 : 1
+  const canonical = (path: string) => {
+    const name = basename(path).toLowerCase()
+    return name === 'opencode.db' || name === 'newtouchcode.db' ? 0 : 1
+  }
+  const leftRank = canonical(left)
+  const rightRank = canonical(right)
   if (leftRank !== rightRank) {
     return leftRank - rightRank
   }

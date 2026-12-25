@@ -1,5 +1,8 @@
 import type { TuiAgent } from '../agent-launch/catalog/tui-agent'
 
+/** Fork dialects the OpenCode transcript reader serves besides OpenCode 1/2. */
+export type OpenCodeTranscriptAgent = 'zcode' | 'newtouchcode'
+
 export type NativeChatTranscriptAgent =
   | 'claude'
   | 'codex'
@@ -19,6 +22,7 @@ export const NATIVE_CHAT_SUPPORTED_AGENT_LIST: readonly TuiAgent[] = [
   'omp',
   'opencode',
   'opencode2',
+  'newtouchcode',
   'zcode'
 ]
 
@@ -71,7 +75,12 @@ export function resolveNativeChatTranscriptAgent(
   if (agent === 'claude' || agent === 'openclaude') {
     return 'claude'
   }
-  if (agent === 'opencode' || agent === 'opencode2' || agent === 'zcode') {
+  if (
+    agent === 'opencode' ||
+    agent === 'opencode2' ||
+    agent === 'newtouchcode' ||
+    agent === 'zcode'
+  ) {
     return 'opencode'
   }
   if (
