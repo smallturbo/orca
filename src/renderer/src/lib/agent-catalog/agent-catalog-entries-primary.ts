@@ -63,7 +63,8 @@ export function primaryAgentCatalogEntries(): AgentCatalogEntry[] {
     {
       id: 'newtouchcode',
       label: translate('auto.lib.agent.catalog.newtouchcode_label', 'NewtouchCode'),
-      cmd: 'newtouchcode'
+      cmd: 'newtouchcode',
+      homepageUrl: 'https://aifusion.newtouch.com'
     },
     {
       id: 'mimo-code',
