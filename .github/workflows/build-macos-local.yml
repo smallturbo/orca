@@ -2,9 +2,23 @@ name: Build macOS Local (ad-hoc)
 
 on:
   workflow_dispatch:
+    inputs:
+      runner_os:
+        # macos-26 has headroom when macos-15 is starved of runners.
+        description: macOS runner family
+        required: false
+        default: macos-26
+        type: choice
+        options:
+          - macos-26
+          - macos-15
 
 permissions:
   contents: read
+
+concurrency:
+  group: build-macos-local-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-mac:
@@ -12,7 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [arm64, x64]
-    runs-on: ${{ matrix.arch == 'x64' && 'macos-15-intel' || 'macos-15' }}
+    runs-on: ${{ matrix.arch == 'x64' && format('{0}-intel', inputs.runner_os) || inputs.runner_os }}
     timeout-minutes: 150
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
