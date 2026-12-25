@@ -178,6 +178,7 @@ export class PaneStatusGate {
     const freshOpenCodeFamilyPrompt =
       (event?.source === 'opencode' ||
         event?.source === 'opencode2' ||
+        event?.source === 'newtouchcode' ||
         event?.source === 'mimo-code') &&
       event.hookEventName === 'MessagePart' &&
       event.hasExplicitPrompt === true

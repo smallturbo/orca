@@ -25,12 +25,22 @@ export function getOpenCode2PluginSource(): string {
   })
 }
 
+export function getNewtouchCodePluginSource(): string {
+  return getOpenCodeFamilyPluginSource('/hook/newtouchcode', {
+    emitSessionStart: true,
+    emitNextEvents: true,
+    expectedAgent: 'newtouchcode',
+    pluginId: 'orca-newtouchcode-status'
+  })
+}
+
 export function getOpenCodeFamilyPluginSource(
   hookPathname: string,
   options: {
     emitSessionStart: boolean
     emitNextEvents?: boolean
-    expectedAgent?: 'opencode' | 'opencode2'
+    expectedAgent?: string
+    pluginId?: string
   }
 ): string {
   return [

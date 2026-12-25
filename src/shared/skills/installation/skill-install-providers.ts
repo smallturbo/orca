@@ -213,6 +213,12 @@ export const SKILL_INSTALL_PROVIDERS = Object.freeze([
     workspaceSegments: null
   },
   {
+    id: 'newtouchcode',
+    displayName: 'NewtouchCode',
+    globalSegments: null,
+    workspaceSegments: null
+  },
+  {
     id: 'mimo-code',
     displayName: 'MiMo Code',
     globalSegments: null,

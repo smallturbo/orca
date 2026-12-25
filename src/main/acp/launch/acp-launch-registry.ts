@@ -46,6 +46,7 @@ import { GOOSE_LAUNCH_SPEC } from '../../goose/goose-acp-launch-spec'
 import { AUGGIE_LAUNCH_SPEC } from '../../auggie/auggie-acp-launch-spec'
 import { KILO_LAUNCH_SPEC } from '../../kilo/kilo-acp-launch-spec'
 import { MIMO_LAUNCH_SPEC } from '../../mimo/mimo-acp-launch-spec'
+import { NEWTOUCHCODE_LAUNCH_SPEC } from '../../newtouchcode/newtouchcode-acp-launch-spec'
 import { GEMINI_LAUNCH_SPEC } from '../../gemini/gemini-acp-launch-spec'
 import { DROID_LAUNCH_SPEC } from '../../droid/droid-acp-launch-spec'
 import { QWEN_CODE_LAUNCH_SPEC } from '../../qwen-code/qwen-code-acp-launch-spec'
@@ -212,6 +213,7 @@ export const ACP_LAUNCH_SPECS: readonly AcpLaunchSpec[] = [
   GROK_LAUNCH_SPEC,
   OPENCODE_LAUNCH_SPEC,
   OPENCODE2_LAUNCH_SPEC,
+  NEWTOUCHCODE_LAUNCH_SPEC,
   OMP_LAUNCH_SPEC,
   ANTIGRAVITY_LAUNCH_SPEC,
   COPILOT_LAUNCH_SPEC,

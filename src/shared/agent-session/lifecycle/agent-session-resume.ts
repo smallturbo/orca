@@ -20,6 +20,7 @@ export const RESUMABLE_TUI_AGENTS = [
   'antigravity',
   'opencode',
   'opencode2',
+  'newtouchcode',
   'pi',
   'mimo-code',
   'droid',
@@ -228,6 +229,7 @@ export function extractAgentProviderSession(
     }
     case 'opencode':
     case 'opencode2':
+    case 'newtouchcode':
     case 'mimo-code': {
       const id = readSessionId(payload, ['sessionID'])
       return id ? { key: 'session_id', id } : null

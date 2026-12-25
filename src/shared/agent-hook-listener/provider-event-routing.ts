@@ -56,6 +56,7 @@ export function isNewTurnEvent(source: AgentHookSource, eventName: unknown): boo
       return eventName === 'agent.start'
     case 'opencode':
     case 'opencode2':
+    case 'newtouchcode':
       return eventName === 'SessionStart'
     case 'mimo-code':
       return false
@@ -134,6 +135,7 @@ export function isTurnEndEvent(source: AgentHookSource, eventName: unknown): boo
       return eventName === 'turn_end'
     case 'opencode':
     case 'opencode2':
+    case 'newtouchcode':
     case 'mimo-code':
     case 'pi':
     case 'omp':
@@ -180,7 +182,10 @@ export function hasExplicitUserPrompt(
   }
   if (extractedPrompt.source === 'role_user_text') {
     return (
-      (source === 'opencode' || source === 'opencode2' || source === 'mimo-code') &&
+      (source === 'opencode' ||
+        source === 'opencode2' ||
+        source === 'newtouchcode' ||
+        source === 'mimo-code') &&
       eventName === 'MessagePart'
     )
   }
@@ -241,6 +246,7 @@ export function extractToolFields(
       return extractAmpToolFields(eventName, hookPayload)
     case 'opencode':
     case 'opencode2':
+    case 'newtouchcode':
     case 'mimo-code':
       return extractOpenCodeToolFields(eventName, hookPayload)
     case 'cursor':

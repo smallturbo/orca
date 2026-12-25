@@ -79,6 +79,21 @@ function deleteRequestedDaemonEnvKeys(
     env.CODEX_HOME === env.ORCA_CODEX_HOME
   // A merged caller config can supersede the daemon's recorded overlay source.
   if (
+    keys?.includes('ORCA_NEWTOUCHCODE_CONFIG_DIR') &&
+    (env.NEWTOUCHCODE_CONFIG_DIR === undefined ||
+      env.NEWTOUCHCODE_CONFIG_DIR === env.ORCA_NEWTOUCHCODE_CONFIG_DIR)
+  ) {
+    restoreOrStripOverlayEnv(
+      env,
+      {
+        primary: 'NEWTOUCHCODE_CONFIG_DIR',
+        overlay: 'ORCA_NEWTOUCHCODE_CONFIG_DIR',
+        source: 'ORCA_NEWTOUCHCODE_SOURCE_CONFIG_DIR'
+      },
+      {}
+    )
+  }
+  if (
     keys?.includes('ORCA_OPENCODE_CONFIG_DIR') &&
     (env.OPENCODE_CONFIG_DIR === undefined ||
       env.OPENCODE_CONFIG_DIR === env.ORCA_OPENCODE_CONFIG_DIR)

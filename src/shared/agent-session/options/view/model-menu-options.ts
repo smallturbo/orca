@@ -53,7 +53,7 @@ export function modelMenuOptions(
       )
   // Config default is an execution mode (omit --model), rather than a model-list entry.
   const configDefault =
-    input.agent === 'pi' || input.agent === 'opencode2'
+    input.agent === 'pi' || input.agent === 'opencode2' || input.agent === 'newtouchcode'
       ? input.seed.models.find((model) => model.id === 'default')
       : undefined
   if (

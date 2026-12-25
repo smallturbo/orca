@@ -54,6 +54,7 @@ export function isNavigationEscapeIntent(
 const DOUBLE_ESCAPE_INTERRUPT_AGENT_TYPES: ReadonlySet<AgentType> = new Set([
   'opencode',
   'opencode2',
+  'newtouchcode',
   'copilot'
 ])
 

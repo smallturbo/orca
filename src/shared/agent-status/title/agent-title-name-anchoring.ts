@@ -20,6 +20,7 @@ const NAME_TOKENS: readonly (readonly [string, TerminalAgent])[] = [
   ['gemini', 'gemini'],
   ['antigravity', 'antigravity'],
   ['opencode', 'opencode'],
+  ['newtouchcode', 'newtouchcode'],
   ['mimo', 'mimo-code'],
   ['minimax code', 'minimax-code'],
   ['openclaw', 'openclaw'],

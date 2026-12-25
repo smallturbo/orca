@@ -30,7 +30,7 @@ export function getBaseVersionManagerDirectories(
       join(homePath, '.yarn', 'bin')
     )
   }
-  dirs.push(join(homePath, '.bun', 'bin'))
+  dirs.push(join(homePath, '.bun', 'bin'), join(homePath, '.newtouchcode', 'bin'))
   return dirs
 }
 

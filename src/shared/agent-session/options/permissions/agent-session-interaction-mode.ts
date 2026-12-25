@@ -41,7 +41,8 @@ export function structuredAgentSessionInteractionDescriptor(
 export const INTERACTION_MODE_COMMAND_AGENTS: ReadonlySet<string> = new Set([
   'codex',
   'opencode',
-  'opencode2'
+  'opencode2',
+  'newtouchcode'
 ])
 
 export type AgentSessionInteractionCommand = {
