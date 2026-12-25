@@ -65,7 +65,7 @@ jobs:
         run: node config/scripts/desktop-distribution/macos/build-mac-local.mjs dmg zip --${{ matrix.arch }}
 
       - name: List artifacts
-        run: ls -lh dist/orca-macos-* || true
+        run: ls -lh dist/*.dmg dist/*-mac.zip || true
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v7
@@ -73,5 +73,5 @@ jobs:
           name: orca-macos-local-${{ matrix.arch }}
           path: |
             dist/orca-macos-${{ matrix.arch }}.dmg
-            dist/orca-macos-${{ matrix.arch }}.zip
+            dist/*-${{ matrix.arch }}-mac.zip
           if-no-files-found: error

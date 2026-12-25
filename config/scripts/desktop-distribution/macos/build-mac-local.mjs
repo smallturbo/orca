@@ -58,6 +58,9 @@ export function buildMacLocalElectronBuilderArgs({
     }
   }
   args.push(...extraArgs)
+  if (!extraArgs.some((arg) => arg === '--publish' || arg.startsWith('--publish='))) {
+    args.push('--publish', 'never')
+  }
   return args
 }
 
