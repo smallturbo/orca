@@ -80,7 +80,7 @@ export function normalizeOpenCodeFamilyEvent(
     lastAssistantMessageIsToolOutput: snapshot.lastAssistantMessageIsToolOutput,
     sessionBoundary:
       (source === 'opencode' || source === 'opencode2' || source === 'newtouchcode') &&
-        eventName === 'SessionStart'
+      eventName === 'SessionStart'
         ? true
         : undefined,
     ...(mainAgent ? { mainAgent } : {}),
