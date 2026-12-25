@@ -183,7 +183,9 @@ export function resolvePaneHeaderTitle(sources: PaneHeaderTitleSources): PaneHea
     if (paneOscTitle.trim()) {
       // OpenCode flips its leading glyph between braille spinner and U+25A3 (▣) on working→idle.
       const normalizedOscTitle =
-        effectiveAgentType === 'opencode' || effectiveAgentType === 'opencode2'
+        effectiveAgentType === 'opencode' ||
+        effectiveAgentType === 'opencode2' ||
+        effectiveAgentType === 'newtouchcode'
           ? paneOscTitle.trim().replace(/^\u25a3\s+/, '')
           : paneOscTitle
       const liveConversationName = conversationNameFromLiveTitle(

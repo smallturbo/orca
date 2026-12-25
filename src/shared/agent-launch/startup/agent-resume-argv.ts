@@ -84,6 +84,8 @@ export function getAgentResumeArgv(
     case 'opencode2':
       // Why: the launch command owns standalone/shared mode, including user overrides.
       return providerSession.key === 'session_id' ? ['opencode2', '--session', id] : null
+    case 'newtouchcode':
+      return providerSession.key === 'session_id' ? ['newtouchcode', '--session', id] : null
     case 'pi':
       return providerSession.key === 'session_id' && providerSession.transcriptPath
         ? ['pi', '--session', providerSession.transcriptPath]

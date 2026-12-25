@@ -2,7 +2,9 @@
 
 import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, rename, rm, rmdir, unlink, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
 import { z } from 'zod'
 import { nativeChatScratchFolderName } from '../../native-chat/conversation-files/native-chat-scratch-folder'
 import { nativeChatVisualsScratchNote } from '../../native-chat/conversation-files/native-chat-visuals-delivery'
@@ -172,6 +174,27 @@ export const deliverOpenCodeInstructions = givenEachStart(
       return { env: { OPENCODE_CONFIG_DIR: configDir }, release }
     }
     return deliverOpenCode1Instructions(input)
+  }
+)
+
+export const deliverNewtouchCodeInstructions = givenEachStart(
+  async (input): Promise<AcpInstructionsLaunch | null> => {
+    const { text, emptyFolder, env, version } = input
+    if (openCodeTakesConfigDirInstructions(version)) {
+      const configDir = await emptyFolder()
+      const release = () => removeTreeKeepingLinkTargets(configDir)
+      const sourceConfigDir =
+        readEnvironmentVariable(env, 'NEWTOUCHCODE_CONFIG_DIR')?.trim() ||
+        resolveOpenCodeConfigDirectory(env, homedir(), 'newtouchcode')
+      await writeOpenCodeInstructionsConfigDir(configDir, sourceConfigDir, text).catch(
+        async (error: unknown) => {
+          await release()
+          throw error
+        }
+      )
+      return { env: { NEWTOUCHCODE_CONFIG_DIR: configDir }, release }
+    }
+    return inlineConfigInstructions('OPENCODE_CONFIG_CONTENT')(input)
   }
 )
 

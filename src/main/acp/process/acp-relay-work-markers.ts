@@ -166,7 +166,8 @@ const OPENCODE_MARKERS: ProviderRelayWorkMarker[] = [
 const DIALECT_MARKERS = new Map<string, ProviderRelayWorkMarker[]>([
   ['grok', GROK_MARKERS],
   ['opencode', OPENCODE_MARKERS],
-  ['opencode2', OPENCODE_MARKERS]
+  ['opencode2', OPENCODE_MARKERS],
+  ['newtouchcode', OPENCODE_MARKERS]
 ])
 
 /**

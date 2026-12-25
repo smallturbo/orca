@@ -168,6 +168,9 @@ function computeAgentLabel(title: string): string | null {
   if (titleHasAgentName(title, 'opencode')) {
     return 'OpenCode'
   }
+  if (titleHasAgentName(title, 'newtouchcode')) {
+    return 'NewtouchCode'
+  }
   if (titleHasAgentName(title, 'mimo')) {
     return 'MiMo Code'
   }
@@ -217,6 +220,7 @@ const TITLE_LABEL_TO_AGENT: Partial<Record<string, TerminalAgent>> = {
   Antigravity: 'antigravity',
   OpenCode: 'opencode',
   'OpenCode 2': 'opencode2',
+  NewtouchCode: 'newtouchcode',
   'MiMo Code': 'mimo-code',
   'MiniMax Code': 'minimax-code',
   Aider: 'aider',

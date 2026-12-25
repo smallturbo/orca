@@ -11,6 +11,7 @@ export const AGENT_NAMES = [
   'antigravity',
   'opencode',
   'opencode2',
+  'newtouchcode',
   'mimo',
   'minimax code',
   'openclaw',

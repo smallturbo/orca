@@ -32,6 +32,7 @@ const RESUME_HOST_AUTHORITY_CAPABILITY_BY_AGENT = {
   antigravity: undefined,
   opencode: undefined,
   opencode2: AGENT_SESSION_OPENCODE2_RESUME_RUNTIME_CAPABILITY,
+  newtouchcode: undefined,
   pi: undefined,
   'mimo-code': undefined,
   droid: undefined,

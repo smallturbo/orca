@@ -31,7 +31,10 @@ export function retainOpenCodeWriterTopology(
 ): void {
   if (
     !event?.providerSession ||
-    (source !== 'opencode' && source !== 'opencode2' && source !== 'mimo-code') ||
+    (source !== 'opencode' &&
+      source !== 'opencode2' &&
+      source !== 'newtouchcode' &&
+      source !== 'mimo-code') ||
     !body ||
     typeof body !== 'object'
   ) {

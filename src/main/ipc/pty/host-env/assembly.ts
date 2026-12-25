@@ -7,6 +7,12 @@ import {
 import { applyTerminalGitCredentialPromptGuard } from '../../../../shared/shell/launch/terminal-git-credential-guard'
 import { ensureOpenCodeStartupPromptForLaunch } from '../../../opencode/startup-prompts/opencode-startup-prompt-installer'
 import { mimoCodeHookService } from '../../../mimo/hook-service'
+import {
+  newtouchCodeHookService,
+  resolveDefaultNewtouchCodeConfigDir
+} from '../../../newtouchcode/hook-service'
+import { appendNewtouchCodeBinDirToChildPath } from '../../../newtouchcode/launch-path'
+import { readSessionShellStartupEnvVar } from '../../../pty/shell-startup/shell-startup-env'
 import { agentHookServer } from '../../../agent-hooks/server/agent-hook-server'
 import { getLoadedWslHookRelayManager } from '../../../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
 import { wslInteropHealthMonitor } from '../../../wsl/execution/wsl-interop-health'
@@ -31,7 +37,9 @@ import {
   clearPiAgentShadowEnv,
   exposePiManagedExtensionEnv,
   isMimoLaunchCommand,
+  isNewtouchCodeLaunchCommand,
   resolveMimocodeSourceConfigDir,
+  resolveNewtouchCodeSourceConfigDir,
   resolvePiAgentSourceDir,
   resolveScopedPiAgentSourceDir
 } from './pi-agent'
@@ -112,6 +120,51 @@ export function buildPtyHostEnv(
         baseEnv.ORCA_MIMOCODE_SOURCE_CONFIG_DIR = mimoSourceConfigDir
       }
     }
+  }
+
+  restoreOrStripOverlayEnv(baseEnv, {
+    primary: 'NEWTOUCHCODE_CONFIG_DIR',
+    overlay: 'ORCA_NEWTOUCHCODE_CONFIG_DIR',
+    source: 'ORCA_NEWTOUCHCODE_SOURCE_CONFIG_DIR',
+    preserveExplicitPrimary: true
+  })
+  const newtouchLaunch =
+    opts.launchAgent === 'newtouchcode' ||
+    (opts.launchAgent === undefined && isNewtouchCodeLaunchCommand(command))
+  if (
+    !opts.isWsl &&
+    opts.agentStatusHooksEnabled &&
+    newtouchLaunch &&
+    isTuiAgentEnabled('newtouchcode', disabledTuiAgents) &&
+    (allowLocalHook?.('newtouchcode') ?? true)
+  ) {
+    const newtouchSourceConfigDir = resolveNewtouchCodeSourceConfigDir(baseEnv)
+    const executionEnv = { ...process.env, ...baseEnv }
+    const shellConfigHome = readSessionShellStartupEnvVar(
+      'XDG_CONFIG_HOME',
+      baseEnv,
+      opts.shellPath
+    )
+    const newtouchDefaultConfigDir = resolveDefaultNewtouchCodeConfigDir({
+      ...executionEnv,
+      XDG_CONFIG_HOME: shellConfigHome ?? executionEnv.XDG_CONFIG_HOME
+    })
+    const overlay = newtouchCodeHookService.buildPtyEnv(
+      id,
+      newtouchSourceConfigDir,
+      newtouchDefaultConfigDir
+    ).NEWTOUCHCODE_CONFIG_DIR
+    if (overlay) {
+      baseEnv.NEWTOUCHCODE_CONFIG_DIR = overlay
+      baseEnv.ORCA_NEWTOUCHCODE_CONFIG_DIR = overlay
+      if (newtouchSourceConfigDir && newtouchSourceConfigDir !== newtouchDefaultConfigDir) {
+        baseEnv.ORCA_NEWTOUCHCODE_SOURCE_CONFIG_DIR = newtouchSourceConfigDir
+      } else {
+        delete baseEnv.ORCA_NEWTOUCHCODE_SOURCE_CONFIG_DIR
+      }
+    }
+    // Plugin source checks ORCA_OPENCODE_AGENT to stand down outside its owning agent.
+    baseEnv.ORCA_OPENCODE_AGENT = 'newtouchcode'
   }
 
   // Remove inherited hook coordinates before injecting the owning pane's receiver.
@@ -308,6 +361,9 @@ export function buildPtyHostEnv(
   appendAgentFallbackDirsToChildPath(baseEnv, process.platform, {
     includeCodexAppFallback: !opts.isWsl
   })
+  if (!opts.isWsl && (newtouchLaunch || baseEnv.NEWTOUCHCODE_CONFIG_DIR !== undefined)) {
+    appendNewtouchCodeBinDirToChildPath(baseEnv)
+  }
 
   if (
     opts.routeBrowserOpensToClient === true &&

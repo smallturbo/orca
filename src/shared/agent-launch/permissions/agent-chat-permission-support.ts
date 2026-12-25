@@ -38,6 +38,7 @@ export const NATIVE_CHAT_AGENTS = [
   'grok',
   'opencode',
   'opencode2',
+  'newtouchcode',
   'omp',
   'copilot',
   'cursor',
@@ -72,6 +73,7 @@ const AGENT_CHAT_PERMISSION_MODES_BY_AGENT: Record<
   grok: ACP_CHAT_PERMISSION_MODES,
   opencode: ACP_CHAT_PERMISSION_MODES,
   opencode2: ACP_CHAT_PERMISSION_MODES,
+  newtouchcode: ACP_CHAT_PERMISSION_MODES,
   omp: ACP_CHAT_PERMISSION_MODES,
   // Copilot ACP exposes native Manual (`off`), Assisted (`auto`), and Allow All (`on`) permissions.
   copilot: ASK_WHEN_NEEDED_CHAT_PERMISSION_MODES,

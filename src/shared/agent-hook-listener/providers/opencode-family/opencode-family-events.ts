@@ -9,7 +9,7 @@ import { resolvePrompt, resolveToolState } from '../../prompt-fields'
 import { extractToolFields, isNewTurnEvent } from '../../provider-event-routing'
 
 export function normalizeOpenCodeFamilyEvent(
-  source: 'opencode' | 'opencode2' | 'mimo-code',
+  source: 'opencode' | 'opencode2' | 'newtouchcode' | 'mimo-code',
   state: HookListenerState,
   eventName: unknown,
   promptText: string,
@@ -25,7 +25,8 @@ export function normalizeOpenCodeFamilyEvent(
       ? 'working'
       : eventName === 'SessionIdle'
         ? 'done'
-        : (source === 'opencode' || source === 'opencode2') && eventName === 'SessionStart'
+        : (source === 'opencode' || source === 'opencode2' || source === 'newtouchcode') &&
+            eventName === 'SessionStart'
           ? 'done'
           : eventName === 'PermissionRequest' || eventName === 'AskUserQuestion'
             ? 'waiting'
@@ -47,7 +48,7 @@ export function normalizeOpenCodeFamilyEvent(
   const rootState = hookPayload.root_state
   const errorName = hookPayload.root_turn_error_name
   const mainAgent =
-    (source === 'opencode' || source === 'opencode2') &&
+    (source === 'opencode' || source === 'opencode2' || source === 'newtouchcode') &&
     (rootState === 'working' || rootState === 'waiting' || rootState === 'done')
       ? continueMainAgentStatus(
           eventName === 'SessionStart'
@@ -78,7 +79,8 @@ export function normalizeOpenCodeFamilyEvent(
     lastAssistantMessage: snapshot.lastAssistantMessage,
     lastAssistantMessageIsToolOutput: snapshot.lastAssistantMessageIsToolOutput,
     sessionBoundary:
-      (source === 'opencode' || source === 'opencode2') && eventName === 'SessionStart'
+      (source === 'opencode' || source === 'opencode2' || source === 'newtouchcode') &&
+        eventName === 'SessionStart'
         ? true
         : undefined,
     ...(mainAgent ? { mainAgent } : {}),

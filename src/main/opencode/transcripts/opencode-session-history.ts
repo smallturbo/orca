@@ -25,7 +25,7 @@ export const OPENCODE_SESSION_HISTORY: StructuredAgentSessionHistory = {
 
 // Session History does not list fork rows, but a terminal `-s/-c` resumes the same store a chat owns.
 export function openCodeForkSessionHistory(
-  agent: 'kilo' | 'mimo-code'
+  agent: 'kilo' | 'mimo-code' | 'newtouchcode'
 ): StructuredAgentSessionHistory {
   return {
     rowAgents: [],

@@ -61,6 +61,11 @@ export function primaryAgentCatalogEntries(): AgentCatalogEntry[] {
       homepageUrl: 'https://opencode.ai/docs/cli/'
     },
     {
+      id: 'newtouchcode',
+      label: translate('auto.lib.agent.catalog.newtouchcode_label', 'NewtouchCode'),
+      cmd: 'newtouchcode'
+    },
+    {
       id: 'mimo-code',
       label: translate('auto.lib.agent.catalog.mimo_code_label', 'MiMo Code'),
       cmd: 'mimo',

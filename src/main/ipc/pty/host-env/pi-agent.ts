@@ -138,7 +138,9 @@ export function getInheritedAgentHookEnvKeysToDelete(
     'ORCA_OPENCODE_CONFIG_DIR',
     'ORCA_OPENCODE_SOURCE_CONFIG_DIR',
     'ORCA_MIMOCODE_CONFIG_DIR',
-    'ORCA_MIMOCODE_SOURCE_CONFIG_DIR'
+    'ORCA_MIMOCODE_SOURCE_CONFIG_DIR',
+    'ORCA_NEWTOUCHCODE_CONFIG_DIR',
+    'ORCA_NEWTOUCHCODE_SOURCE_CONFIG_DIR'
   ].filter((key) => env[key] === undefined)
 }
 
@@ -158,6 +160,26 @@ export function getInheritedAgentSessionStampEnvKeysToDelete(
 
 export function isMimoLaunchCommand(launchCommand: string | undefined): boolean {
   return getAgentLaunchExecutableName(launchCommand) === 'mimo'
+}
+
+export function isNewtouchCodeLaunchCommand(launchCommand: string | undefined): boolean {
+  return getAgentLaunchExecutableName(launchCommand) === 'newtouchcode'
+}
+
+export function resolveNewtouchCodeSourceConfigDir(
+  baseEnv: Record<string, string>,
+  inheritedEnv: NodeJS.ProcessEnv = process.env
+): string | undefined {
+  if (baseEnv.NEWTOUCHCODE_CONFIG_DIR) {
+    return baseEnv.NEWTOUCHCODE_CONFIG_DIR
+  }
+  if (inheritedEnv.ORCA_NEWTOUCHCODE_SOURCE_CONFIG_DIR) {
+    return inheritedEnv.ORCA_NEWTOUCHCODE_SOURCE_CONFIG_DIR
+  }
+  const configDir = inheritedEnv.NEWTOUCHCODE_CONFIG_DIR
+  return configDir && configDir === inheritedEnv.ORCA_NEWTOUCHCODE_CONFIG_DIR
+    ? undefined
+    : configDir
 }
 
 /** Call after the overlay env is restored: an explicit pane value wins over inherited markers. */

@@ -27,6 +27,7 @@ export function expiresAgentModelListing(agent: string): boolean {
   return (
     agent === 'opencode' ||
     agent === 'opencode2' ||
+    agent === 'newtouchcode' ||
     agent === 'claude' ||
     agent === 'codex' ||
     agent === 'pi'
@@ -42,6 +43,7 @@ export function usesModelSpecificAcpEfforts(agent: string): boolean {
   return (
     agent === 'opencode' ||
     agent === 'opencode2' ||
+    agent === 'newtouchcode' ||
     agent === 'omp' ||
     agent === 'kilo' ||
     agent === 'dsh' ||

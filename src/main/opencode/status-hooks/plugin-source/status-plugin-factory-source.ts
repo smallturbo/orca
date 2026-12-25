@@ -6,11 +6,18 @@ import {
 export function getStatusPluginFactorySource(options: {
   emitSessionStart: boolean
   emitNextEvents?: boolean
-  expectedAgent?: 'opencode' | 'opencode2'
+  expectedAgent?: string
+  pluginId?: string
 }): string[] {
   const expectedAgent = options.expectedAgent ?? (options.emitNextEvents ? 'opencode2' : 'opencode')
   // Both variants share a config directory; duplicate plugin IDs would disable one.
-  const pluginID = expectedAgent === 'opencode2' ? 'orca-opencode2-status' : 'orca-opencode-status'
+  const pluginID =
+    options.pluginId ??
+    (expectedAgent === 'opencode2'
+      ? 'orca-opencode2-status'
+      : expectedAgent === 'opencode'
+        ? 'orca-opencode-status'
+        : `orca-${expectedAgent}-status`)
   return [
     ...(options.emitNextEvents ? getOpenCode2EventNormalizationSource() : []),
     'const managedShellEnvHook = async (_input, output) => {',

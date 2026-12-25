@@ -27,6 +27,7 @@ const FALLBACKS: Partial<
   grok: { 'accept-edits': 'ask', auto: 'ask' },
   opencode: { 'accept-edits': 'ask', auto: 'ask' },
   opencode2: { 'accept-edits': 'ask', auto: 'ask' },
+  newtouchcode: { 'accept-edits': 'ask', auto: 'ask' },
   omp: { 'accept-edits': 'ask', auto: 'ask' },
   cursor: { 'accept-edits': 'ask', auto: 'ask' },
   kiro: { 'accept-edits': 'ask', auto: 'ask' },
@@ -57,7 +58,7 @@ describe('savedChatPermissionMode', () => {
       }
     }
 
-    expect(agentsWithModes).toHaveLength(24)
+    expect(agentsWithModes).toHaveLength(25)
     expect(agentsWithoutModes).toEqual(['pi', 'aug'])
   })
 })
