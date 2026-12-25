@@ -1,0 +1,23 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  mac15:
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - run: sw_vers
+  mac15intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 8
+    steps:
+      - run: sw_vers
+  mac14:
+    runs-on: macos-14
+    timeout-minutes: 8
+    steps:
+      - run: sw_vers
+  ubuntu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: uname -a
